@@ -1,0 +1,19 @@
+# Claude Code local state
+.claude/settings.local.json
+.claude/__pycache__/
+.claude/*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node (if any tooling added)
+node_modules/
+npm-debug.log*
