@@ -8,12 +8,12 @@ A Claude Code skill library and configuration for Business Analysts working in d
 
 | Skill | Invocation | Purpose |
 |---|---|---|
-| `business-analyst` | Auto-triggered | 13-mode BA hub covering the full BA workstream |
+| `business-analyst` | Auto-triggered | 14-mode BA hub covering the full BA workstream |
 | `ba:ba-review` | Manual or auto | Structured artifact quality gate |
 | `ba:traceability-matrix` | Manual | RTM builder and coverage gap analysis |
 | `ba:banking-controls-check` | Manual | 7-lens regulatory/risk controls review |
 
-#### `business-analyst` — 13 modes
+#### `business-analyst` — 14 modes
 
 The catch-all skill. Auto-triggers on any BA task. Routes to a reference file only when relevant, keeping context lean.
 
@@ -32,6 +32,7 @@ The catch-all skill. Auto-triggers on any BA task. Routes to a reference file on
 | Modeling & Diagrams | Mermaid flowchart, sequence, ERD, state, Gantt, mindmap |
 | Specs Design | BRD, SRS, FRS, API spec, Kafka event spec, data dictionary |
 | Delivery Planning | WBS, Gantt, RAID log, epic decomposition, stakeholder engagement |
+| Credit Risk & Lending Domain | Credit scoring/scorecards, anti-fraud, credit bureau/eKYC integration, external data enrichment, consumer loan journey |
 
 #### `ba:ba-review` — Artifact Quality Gate
 
@@ -53,6 +54,18 @@ Business Objective → Capability → Epic → Story → Business Rule → AC �
 
 **Output:** RTM table + coverage heatmap + gap report + Jira JQL for automated gap detection.
 
+#### `business-analyst` — System Design mode now covers RabbitMQ, SOAP, Camunda/Zeebe
+
+`references/system-design.md` includes integration patterns beyond REST/GraphQL/Kafka:
+
+| Pattern | When |
+|---|---|
+| RabbitMQ | Task-queue distribution to a single competing consumer, not broadcast events |
+| SOAP | Legacy core-banking / bureau contracts — wrapped behind an anti-corruption adapter |
+| Camunda / Zeebe | Orchestrated, auditable multi-step workflows with human tasks (loan decisioning, KYC/onboarding) — includes a Kafka-choreography-vs-Camunda-orchestration decision table |
+
+`references/modeling-diagram.md` includes a Mermaid-based BPMN approximation convention for documenting Camunda/Zeebe processes in BA working docs (explicitly labeled as an approximation, linking to the real `.bpmn` file).
+
 #### `ba:banking-controls-check` — Banking Controls Reviewer
 
 Applies 7 control lenses to any feature, spec, or change request:
@@ -68,6 +81,14 @@ Applies 7 control lenses to any feature, spec, or change request:
 | Fraud & Operational Risk | Velocity controls, anomaly detection, override audit, fallback |
 
 **Output:** findings table + showstopper list + escalation recommendations.
+
+### `business-analyst` — Credit Risk & Lending Domain mode
+
+Domain fluency for consumer lending decisioning — not a delivery technique on its own, use it alongside Requirements Engineering, System Design, and Specs Design modes.
+
+**Covers:** consumer loan journey map, application vs. behavioral scorecards, score-band → risk-grade → policy-action mapping, fraud typologies (identity/synthetic/first-party/document/bust-out fraud), fraud + credit score decision matrix, external data sources (credit bureau incl. Vietnam CIC, open banking, eKYC, alternative data) with a data mapping/lineage table template, and a credit-policy business-rule inventory pattern.
+
+**Pairs with:** `ba:banking-controls-check` for the regulatory lens (KYC/AML/CTF, data privacy) rather than duplicating it.
 
 ### Commands
 
@@ -175,9 +196,9 @@ ba-claude-setup/
 │   ├── commands/
 │   │   └── explain.md                     # /explain command
 │   └── skills/
-│       ├── business-analyst/              # /business-analyst (13-mode hub)
+│       ├── business-analyst/              # /business-analyst (14-mode hub)
 │       │   ├── SKILL.md
-│       │   └── references/               # 12 technique reference files
+│       │   └── references/               # 13 technique reference files
 │       │       ├── requirements.md
 │       │       ├── problem-analysis.md
 │       │       ├── strategic.md
@@ -189,7 +210,8 @@ ba-claude-setup/
 │       │       ├── system-design.md
 │       │       ├── modeling-diagram.md
 │       │       ├── specs-design.md
-│       │       └── delivery.md
+│       │       ├── delivery.md
+│       │       └── credit-risk-domain.md
 │       └── ba/                            # Focused BA skills (ba: namespace)
 │           ├── ba-review/                 # ba:ba-review
 │           │   ├── SKILL.md

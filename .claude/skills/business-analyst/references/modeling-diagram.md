@@ -9,7 +9,8 @@
 6. [Gantt Chart — Timeline Planning](#6-gantt-chart)
 7. [Mindmap — Concept & Framework Trees](#7-mindmap)
 8. [C4 Context — System Context](#8-c4-context)
-9. [Diagram Quality Principles](#9-quality-principles)
+9. [BPMN-style Workflow Approximation (Camunda/Zeebe)](#9-bpmn-approximation)
+10. [Diagram Quality Principles](#10-quality-principles)
 
 ---
 
@@ -372,7 +373,41 @@ flowchart TB
 
 ---
 
-## 9. Diagram Quality Principles
+## 9. BPMN-style Workflow Approximation (Camunda/Zeebe)
+
+Mermaid has no BPMN renderer. When documenting a Camunda/Zeebe-orchestrated process for a BA working doc (not the executable definition), approximate it as a `flowchart` using this shape convention so it reads close to BPMN notation:
+
+- `([Text])` — start/end event
+- `[Text]` — service task (automated)
+- `[/Text/]` — user task (human-in-the-loop)
+- `{Text}` — exclusive gateway (XOR)
+- `((Text))` — intermediate event (e.g. message received, timer)
+
+**Banking example — Consumer Loan Decisioning:**
+```mermaid
+flowchart TD
+    A([Application submitted]) --> B[Service task: Call credit bureau]
+    B --> C((Message: bureau response received))
+    C --> D[Service task: Run fraud engine]
+    D --> E{Score ≥ threshold?}
+    E -->|Auto-approve range| F[Service task: Generate offer]
+    E -->|Borderline| G[/User task: Underwriter review/]
+    E -->|Below floor| H([Auto-declined])
+    G --> I{Underwriter decision}
+    I -->|Approve| F
+    I -->|Decline| H
+    F --> J([Offer issued])
+```
+
+**Rules when using this approximation:**
+- Label it explicitly as an approximation (e.g. diagram title: "BPMN approximation — see `loan-decisioning.bpmn` for the executable definition")
+- Link to the actual `.bpmn` file's location — never let the Mermaid version drift into being treated as the source of truth
+- Show gateway conditions as edge labels, matching how Camunda's DMN/expression conditions would read
+- Use `((...))` intermediate events specifically for message correlations and timers — these are the steps most often missed when a BA describes a process from memory instead of the actual definition
+
+---
+
+## 10. Diagram Quality Principles
 
 | Principle | Guidance |
 |---|---|

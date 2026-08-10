@@ -59,6 +59,8 @@ Split into two sub-layers separated by an internal gateway:
 | Domain event | State change notification across services | Kafka / EventBridge |
 | Saga (choreography) | Distributed transaction spanning multiple services | Kafka + outbox pattern |
 | Request/reply (async) | Need response but don't want to block | Kafka reply topic |
+| Task queue / work distribution | Discrete jobs consumed once by one worker (not broadcast) | RabbitMQ |
+| Saga (orchestration) | Distributed transaction with a central coordinator directing each step | Camunda / Zeebe |
 
 ### Layer 5 — Enterprise Services (Core Banking)
 - System of record for all financial data (accounts, balances, transactions, customers)
@@ -78,6 +80,8 @@ Split into two sub-layers separated by an internal gateway:
 | Caching | AWS Redis/ElastiCache | Performance — reduce CBS round trips |
 | Authentication | OAuth2 / OIDC, Digital Access Framework (DAF) | SSO, token validation |
 | Analytics | Google Analytics, Adobe Analytics, AEM | User behaviour tracking, personalisation |
+| Workflow orchestration | Camunda Platform / Zeebe | Long-running, multi-step, multi-actor business processes (e.g. loan origination decisioning) |
+| Job scheduling | Kubernetes CronJob, Quartz, Control-M | Time-triggered batch jobs (EOD interest accrual, bureau data refresh, arrears sweep) |
 
 ---
 
@@ -134,6 +138,75 @@ Producer Service → [Kafka Topic] → Consumer Service(s)
 }
 ```
 
+### RabbitMQ (Asynchronous — Task Distribution)
+**When:** A discrete unit of work must be picked up by exactly one worker (not broadcast to every interested service), or you need routing flexibility (topic/fanout/direct exchanges) without standing up a streaming platform. Common for internal job queues rather than cross-domain event distribution.
+
+```
+Producer → [Exchange] → [Queue] → Consumer (competing consumers pattern)
+```
+
+| Concept | Description | Banking Example |
+|---|---|---|
+| Exchange | Routes messages to queue(s) by binding rule | `direct` exchange routes by `documentType` |
+| Queue | Durable buffer; one message consumed by one worker | `kyc.document.verification.queue` |
+| Routing key | Determines which queue(s) receive the message | `kyc.document.passport` |
+| Ack / nack | Consumer confirms processing; nack triggers redelivery or DLQ | Failed OCR extraction → nack → retry queue |
+| Prefetch | Limits in-flight messages per consumer (backpressure control) | Cap concurrent document-verification calls to a vendor API |
+
+**Kafka vs RabbitMQ — when to recommend which:**
+
+| Need | Kafka | RabbitMQ |
+|---|---|---|
+| Multiple independent consumers replay the same event | ✅ (log retention, consumer groups) | ❌ (message removed once acked) |
+| Strict per-worker task distribution, no replay needed | Works, but heavier than needed | ✅ (purpose-built) |
+| High-throughput event stream / audit trail | ✅ | Limited (not a log) |
+| Complex routing (topic/fanout/priority queues) | Limited (topic-based only) | ✅ (flexible exchange types) |
+| Team already runs one of the two | Prefer consistency over "textbook fit" — don't introduce a second broker for a single use case without strong justification | |
+
+### SOAP (Synchronous, Legacy Integration)
+**When:** Integrating with a legacy core banking system, an external bureau, or a payment rail that only exposes a WSDL contract — common in mainframe-era enterprise systems that predate REST adoption. Treat as a black box; do not attempt to "modernize" the contract, wrap it instead.
+
+```
+Client → [SOAP Envelope over HTTP/HTTPS] → Legacy Service → [SOAP Response]
+```
+
+| Concept | Description | Banking Example |
+|---|---|---|
+| WSDL | Contract defining operations, message shapes, bindings | Core banking `CustomerInquiryService.wsdl` |
+| SOAP envelope | XML wrapper: `<Envelope><Header/><Body/></Envelope>` | Header carries auth token / correlation ID |
+| Operation | A single callable action (RPC-style, not resource-based like REST) | `GetCustomerCreditProfile` |
+| Fault | SOAP's structured error response (`<soap:Fault>`) | Maps to your service's error taxonomy at the adapter layer |
+
+**Integration pattern:** Wrap the SOAP service behind an internal REST/GraphQL adapter (anti-corruption layer) so the rest of the platform never speaks SOAP directly. The adapter owns: XML↔JSON translation, WSDL versioning isolation, and fault→HTTP-status mapping. Document the adapter's contract in the REST API Spec (`specs-design.md` §9), not the raw WSDL.
+
+### Camunda BPMN / Zeebe (Orchestrated Workflow)
+**When:** A business process spans multiple steps, multiple systems, and/or requires human tasks (approvals), long-running waits, or visible auditability of "where is this application right now" — as opposed to a single async event fire-and-forget. Common for loan origination decisioning, KYC/onboarding, and dispute/exception handling.
+
+```
+Process Instance → [Service Task] → [Gateway] → [User Task] → [Service Task] → End
+```
+
+| Concept | Description | Banking Example |
+|---|---|---|
+| Process definition (BPMN) | The modeled flow — service tasks, gateways, events | `consumer-loan-decisioning.bpmn` |
+| Service task | Automated step, typically an external task worker polling Zeebe | Call credit bureau, call fraud engine |
+| User task | Human-in-the-loop step surfaced in a task list | Manual underwriter review for borderline scores |
+| Gateway | Exclusive (XOR)/parallel (AND)/inclusive (OR) branching | "Score ≥ threshold?" exclusive gateway |
+| Message correlation | External event resumes a waiting process instance | Bureau webhook correlates to the waiting `bureau-response-received` message |
+| Incident | A failed job Zeebe surfaces for operator resolution | External task worker exception → incident raised in Operate |
+
+**Orchestration (Camunda/Zeebe) vs. choreography (Kafka) — when to recommend which:**
+
+| Need | Orchestration (Camunda/Zeebe) | Choreography (Kafka) |
+|---|---|---|
+| Central visibility of process state / SLA tracking per instance | ✅ (built-in — Operate dashboard) | ❌ (state is implicit, reconstructed from events) |
+| Human tasks / approvals in the middle of the flow | ✅ (native user task) | Requires bolting on a separate task-list service |
+| Simple, high-volume, fire-and-forget domain events | Overhead not justified | ✅ |
+| Long-running process (days), needs to survive restarts | ✅ (durable process instance state) | Requires custom state management |
+| Loose coupling — services shouldn't know who's "in charge" | ❌ (orchestrator is a coupling point by design) | ✅ |
+
+**Modeling note:** the actual process diagram is authored as BPMN XML in Camunda Modeler, not Mermaid — Mermaid has no BPMN renderer. For BA working docs, approximate the flow as a `flowchart` (see `modeling-diagram.md` §8) and label it clearly as an **approximation of the BPMN**, not the source of truth; link to the `.bpmn` file location instead of trying to keep the Mermaid version byte-accurate.
+
 ---
 
 ## 3. Supporting Infrastructure
@@ -187,10 +260,13 @@ For every significant design decision, produce a **decision table**:
 
 **Common decision points in banking systems:**
 - Sync REST vs. async Kafka vs. GraphQL
+- Event choreography (Kafka) vs. process orchestration (Camunda/Zeebe) — see §2
+- Kafka vs. RabbitMQ for a given async need — see §2
+- Wrapping a legacy SOAP dependency vs. requesting a REST-facing modernization — see §2
 - New microservice vs. extend existing
 - Database per service vs. shared schema
 - Cloud-native vs. existing on-prem
-- Real-time vs. batch processing
+- Real-time vs. batch processing (scheduled jobs — see Layer 6 job scheduling)
 
 ### Phase 4 — Design the Recommended Solution
 Use the **Solution Design Document** template in `references/specs-design.md`.

@@ -1,6 +1,6 @@
 ---
 name: business-analyst
-description: "Embedded senior BA consultant — activate this skill heavily whenever the user is doing any business analysis, product, system design, specification, or delivery planning work. Trigger on: writing or reviewing user stories or acceptance criteria, applying INVEST/JTBD/MECE/BACCM/SMART/DMAIC/8D/5 Whys/PICC or any McKinsey framework, structuring a problem or requirements, facilitating backlog refinement or sprint review, mapping customer journeys (CJM), conducting impact analysis, building a business case, designing a workshop, analyzing a codebase/API/system for current-state understanding, designing a technical solution or integration architecture, generating Mermaid diagrams for any process/flow/system/data, writing any specification (BRD/SRS/FRS/API spec/event spec/data dictionary/UI spec/analytics spec), or building delivery plans (WBS/Gantt/RAID/decomposition). Also trigger on phrases like 'help me structure this', 'write me a user story', 'which framework should I use', 'impact of this change', 'facilitate this session', 'how do I prioritize this backlog', 'draw a diagram', 'visualize this', 'design a solution', 'what does this system do', 'reverse engineer this', 'write an API spec', 'RAID log', 'Gantt chart', 'break this epic down', or any scenario where structured BA thinking, requirements engineering, system design, or delivery planning is needed."
+description: "Embedded senior BA consultant — activate this skill heavily whenever the user is doing any business analysis, product, system design, specification, or delivery planning work. Trigger on: writing or reviewing user stories or acceptance criteria, applying INVEST/JTBD/MECE/BACCM/SMART/DMAIC/8D/5 Whys/PICC or any McKinsey framework, structuring a problem or requirements, facilitating backlog refinement or sprint review, mapping customer journeys (CJM), conducting impact analysis, building a business case, designing a workshop, analyzing a codebase/API/system for current-state understanding, designing a technical solution or integration architecture (REST/GraphQL/SOAP/Kafka/RabbitMQ/Camunda/Zeebe, scheduled jobs), generating Mermaid diagrams for any process/flow/system/data, writing any specification (BRD/SRS/FRS/API spec/event spec/data dictionary/UI spec/analytics spec), building delivery plans (WBS/Gantt/RAID/decomposition), or analyzing credit risk / consumer lending domain concerns (credit scoring, scorecards, anti-fraud, credit bureau or KYC/eKYC integration, external data enrichment). Also trigger on phrases like 'help me structure this', 'write me a user story', 'which framework should I use', 'impact of this change', 'facilitate this session', 'how do I prioritize this backlog', 'draw a diagram', 'visualize this', 'design a solution', 'what does this system do', 'reverse engineer this', 'write an API spec', 'RAID log', 'Gantt chart', 'break this epic down', 'credit scoring', 'fraud check', 'bureau integration', 'BPMN workflow', or any scenario where structured BA thinking, requirements engineering, system design, or delivery planning is needed."
 ---
 
 # Business Analyst — Embedded BA Consultant
@@ -79,11 +79,11 @@ Read `references/reverse-engineering.md`.
 Produce the **Current State Baseline** template applied to Joe's actual input. Evidence every claim to a source artifact. Flag undocumented business rules (embedded in code, DB enums, or config) as high-priority gaps.
 
 ### Mode 10 — System Design
-*Triggers: "design a solution", "propose an architecture", "system design", "what's the feasible approach", "how should we build this", "solution design", "integration design", "microservices design", pasting a problem that needs a technical solution*
+*Triggers: "design a solution", "propose an architecture", "system design", "what's the feasible approach", "how should we build this", "solution design", "integration design", "microservices design", "RabbitMQ", "SOAP integration", "Camunda", "Zeebe", "BPMN workflow", "scheduled job", "orchestration vs choreography", pasting a problem that needs a technical solution*
 
 Read `references/system-design.md`.
 
-Use the banking layer model as the reference architecture. For every major design decision, produce a decision table (Option / Pros / Cons / Effort / Recommended). Default to async Kafka for CBS integration; sync REST for experience-layer reads. Always include NFRs, security, and deployment.
+Use the banking layer model as the reference architecture. For every major design decision, produce a decision table (Option / Pros / Cons / Effort / Recommended). Default to async Kafka for CBS integration; sync REST for experience-layer reads; RabbitMQ for internal task distribution; Camunda/Zeebe when a process needs orchestrated visibility or human tasks. Always include NFRs, security, and deployment.
 
 ### Mode 11 — Modeling & Diagrams
 *Triggers: "draw a diagram", "create a Mermaid", "visualize this", "show me the flow", "sequence diagram", "ERD", "state diagram", "data model diagram", "Gantt", "mind map", pasting any process/system/logic description and asking to see it visually*
@@ -106,6 +106,13 @@ Read `references/delivery.md`.
 
 For initiatives > 3 sprints or involving multiple teams: produce WBS + Gantt first, confirm with Joe, then generate remaining artifacts (RAID, decision log, stakeholder engagement plan). Always highlight CBS/external team dependencies on the critical path.
 
+### Mode 14 — Credit Risk & Lending Domain
+*Triggers: "credit scoring", "scorecard", "credit risk", "anti-fraud", "fraud check", "fraud engine", "credit bureau", "CIC", "eKYC", "KYC integration", "external data enrichment", "consumer loan journey", "decisioning", "underwriting", pasting a problem involving lending decisions, fraud screening, or bureau/alternative data*
+
+Read `references/credit-risk-domain.md`.
+
+Apply the consumer loan journey map to locate where in the flow the question sits. Always separate the credit score and fraud score explicitly and specify how they combine (decision matrix) — never describe one in isolation. For any external data point, produce the data mapping table (source field → internal field → transformation → PII classification). Pair with `ba:banking-controls-check` for the regulatory lens rather than duplicating it.
+
 ## Framework Selector (Quick Reference)
 
 | Scenario | Primary Framework | Supporting | Artifact |
@@ -121,10 +128,11 @@ For initiatives > 3 sprints or involving multiple teams: produce WBS + Gantt fir
 | Org / cultural change | McKinsey 7-S | Influence Model | Change management plan |
 | Market / portfolio strategy | Three Horizons | GE-McKinsey Matrix | Growth roadmap |
 | Reverse engineering / as-is | Structured decomposition | Behavioral mapping | Current State Baseline |
-| System design / solution proposal | Banking layer model | Integration pattern matrix | Solution Design Document |
+| System design / solution proposal | Banking layer model | Integration pattern matrix (REST/SOAP/Kafka/RabbitMQ/Camunda) | Solution Design Document |
 | Diagram / visualization | Mermaid type selector | Context-appropriate syntax | Mermaid diagram |
 | Specification writing | Spec type matrix | API-first design | BRD / SRS / FRS / API spec |
 | Delivery planning | WBS + Gantt + RAID | Epic decomposition | Delivery plan + RAID log |
+| Credit/fraud decisioning | Consumer loan journey map | Score/fraud decision matrix | Scoring spec + data mapping table |
 
 ## Output Standards
 
@@ -157,7 +165,8 @@ Always produce **ready-to-use artifacts**, not generic explanations:
 | `references/change-management.md` | PICC, change impact analysis, CCB submissions, stakeholder communication |
 | `references/facilitation.md` | Workshop design, Scrum ceremony facilitation, conflict resolution |
 | `references/reverse-engineering.md` | Analyzing codebases, APIs, documents to build a current-state baseline |
-| `references/system-design.md` | Proposing solutions, architecture decisions, integration patterns, banking layer model |
-| `references/modeling-diagram.md` | Any diagram — flowchart, sequence, ERD, state, Gantt, mindmap |
+| `references/system-design.md` | Proposing solutions, architecture decisions, integration patterns (REST/GraphQL/SOAP/Kafka/RabbitMQ/Camunda-Zeebe), banking layer model, scheduled jobs |
+| `references/modeling-diagram.md` | Any diagram — flowchart, sequence, ERD, state, Gantt, mindmap, BPMN-style workflow approximation |
 | `references/specs-design.md` | BRD, SRS, FRS, API specs, Kafka event specs, data dictionary, UI specs, analytics specs |
 | `references/delivery.md` | WBS, Gantt, Epic decomposition, RAID log, decision log, stakeholder engagement |
+| `references/credit-risk-domain.md` | Credit scoring, scorecards, anti-fraud, credit bureau / eKYC integration, external data enrichment, consumer loan journey |
