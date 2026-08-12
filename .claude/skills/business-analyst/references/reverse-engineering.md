@@ -49,11 +49,29 @@ Before touching any artifact, define:
 
 ### Step 2 — Structural Decomposition
 
+**⚠️ Secrets exclusion — read before touching config files.** Config files are analyzed for their *structure* (what variables exist, what they configure) — never for their *values* when those values are live credentials. Before this step, check the target for a `.baignore` file (or create one — see template below) and treat anything it lists as out of scope. If no exclusion file exists, exclude on sight: `.env`, `.env.*`, `*.pem`, `*.key`, `*.pfx`, `*.p12`, `secrets/`, `credentials/`. Whatever is included here is going into the LLM prompt — a live API key or DB password pasted into an analysis session should be treated as an incident, not a convenience.
+
+```
+# .baignore — exclude from BA reverse-engineering analysis
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+secrets/
+config/secrets/
+credentials/
+**/private/**
+```
+
 **For codebases / repos:**
 - Directory structure → module / service boundary map
 - Entry points (routing, main files, CLI commands) → capability inventory
 - `package.json` / `pom.xml` / `requirements.txt` → tech stack + version constraints
-- Config files (`.env`, `application.yml`, `kong.yml`) → environment variables, downstream URLs, feature flags
+- Config files (`.env`, `application.yml`, `kong.yml`) → **variable names and structure only** (downstream URLs, feature flag names, which secrets exist) — never their live values; see exclusion note above
 - README / inline docs → stated purpose vs. actual behavior (flag discrepancies)
 
 **For APIs (OpenAPI/Swagger or live probing):**
@@ -175,3 +193,4 @@ Map what the system **does** (not just what it **is**).
 | **Surface hidden business rules** | Rules in DB enums, stored procs, and config tables are the most dangerous undocumented requirements |
 | **Match depth to question** | A migration impact analysis needs less detail than a regulatory audit — don't gold-plate |
 | **Flag the gaps explicitly** | A gap in your baseline is a risk to the project; surface early, assign for resolution |
+| **Structure, never live secrets** | Config/credential files are analyzed for shape, not content — exclude live values per the `.baignore` pattern in §3 before analysis begins |
