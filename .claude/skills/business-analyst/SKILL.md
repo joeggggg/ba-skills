@@ -78,12 +78,16 @@ Read `references/reverse-engineering.md`.
 
 Produce the **Current State Baseline** template applied to Joe's actual input. Evidence every claim to a source artifact. Flag undocumented business rules (embedded in code, DB enums, or config) as high-priority gaps.
 
+For a full module/domain with zero existing documentation (e.g. onboarding a new system), switch to `ba:system-reverse-engineering` instead — it runs a deeper D0-D6 discovery sweep with a contradiction log and SME question bank that this mode doesn't cover.
+
 ### Mode 10 — System Design
 *Triggers: "design a solution", "propose an architecture", "system design", "what's the feasible approach", "how should we build this", "solution design", "integration design", "microservices design", "RabbitMQ", "SOAP integration", "Camunda", "Zeebe", "BPMN workflow", "scheduled job", "orchestration vs choreography", pasting a problem that needs a technical solution*
 
 Read `references/system-design.md`.
 
 Use the banking layer model as the reference architecture. For every major design decision, produce a decision table (Option / Pros / Cons / Effort / Recommended). Default to async Kafka for CBS integration; sync REST for experience-layer reads; RabbitMQ for internal task distribution; Camunda/Zeebe when a process needs orchestrated visibility or human tasks. Always include NFRs, security, and deployment.
+
+For a formal, sign-off-grade Solution Design Document — or when the ask is to standardize *how* the team writes SDDs/specs at all — switch to `ba:solution-design-standardizer`: it carries a 3-tier deliverable framework, full SDD/RCA/Gap Analysis templates, and a wiki/documentation-architecture reorg that this mode doesn't cover.
 
 ### Mode 11 — Modeling & Diagrams
 *Triggers: "draw a diagram", "create a Mermaid", "visualize this", "show me the flow", "sequence diagram", "ERD", "state diagram", "data model diagram", "Gantt", "mind map", pasting any process/system/logic description and asking to see it visually*

@@ -12,6 +12,8 @@ A Claude Code skill library and configuration for Business Analysts working in d
 | `ba:ba-review` | Manual or auto | Structured artifact quality gate |
 | `ba:traceability-matrix` | Manual | RTM builder and coverage gap analysis |
 | `ba:banking-controls-check` | Manual | 7-lens regulatory/risk controls review |
+| `ba:system-reverse-engineering` | Manual or auto | Onboarding-scale As-Is discovery from scattered docs/code/transcripts |
+| `ba:solution-design-standardizer` | Manual or auto | Deliverable governance — 3-tier SDD/RCA/Gap Analysis framework + doc-architecture reorg |
 
 #### `business-analyst` — 14 modes
 
@@ -81,6 +83,16 @@ Applies 7 control lenses to any feature, spec, or change request:
 | Fraud & Operational Risk | Velocity controls, anomaly detection, override audit, fallback |
 
 **Output:** findings table + showstopper list + escalation recommendations.
+
+#### `ba:system-reverse-engineering` — Onboarding-Scale As-Is Discovery
+
+For inheriting a system with little to no existing documentation — the scenario `business-analyst` Mode 9 doesn't cover at full depth. Runs a D0-D6 discovery sweep (source inventory & staleness → landscape mapping → capability sweep → interface register → data/entity lifecycle → rule engine sweep → contradiction/defect sweep) across scattered inputs: unorganized wiki pages, KT transcripts, the codebase, and historic design docs.
+
+**Output:** an As-Is Architecture Primer (component topology, interface register, ERD/state diagrams, contradiction log, prioritized SME question bank) — plus a condensed 1-page Leadership Readout for sharing progress upward. Hands off to `ba:solution-design-standardizer` once a module's current state is stable, so downstream SDDs reference the Primer instead of re-discovering current state.
+
+#### `ba:solution-design-standardizer` — Deliverable Governance & Standardization
+
+For teams with no existing standard for requirement/design deliverables. Establishes a 3-tier change-packaging framework (Small/Medium/Large, each with its own required deliverable set and timebox) and provides full templates: RCA, Current-vs-To-Be state, 4-dimension MECE Gap Analysis, Solution Design Document, single-source Data Dictionary, contract-first API/Event spec, User Stories + INVEST AC, and a Pre-Deployment Impact Checklist. Includes a wiki/repository documentation-architecture blueprint and a quality review gate — designed to make the next new-hire wave's ramp-up faster, not just to produce one document.
 
 ### `business-analyst` — Credit Risk & Lending Domain mode
 
@@ -159,6 +171,8 @@ User-level skills persist across all projects and sessions.
 /ba:ba-review
 /ba:traceability-matrix
 /ba:banking-controls-check
+/ba:system-reverse-engineering
+/ba:solution-design-standardizer
 /business-analyst
 /explain <topic>
 ```
@@ -171,6 +185,8 @@ User-level skills persist across all projects and sessions.
 | Checking a draft story/spec/AC before sprint | `ba:ba-review` |
 | Mapping requirements to test evidence | `ba:traceability-matrix` |
 | New feature needs compliance/risk check | `ba:banking-controls-check` |
+| Inheriting an undocumented system, full module/domain | `ba:system-reverse-engineering` |
+| No standard exists for SDD/spec deliverables on your team | `ba:solution-design-standardizer` |
 | Learning a new framework or concept | `/explain` |
 
 ---
@@ -219,9 +235,13 @@ ba-claude-setup/
 │           ├── traceability-matrix/       # ba:traceability-matrix
 │           │   ├── SKILL.md
 │           │   └── references/rtm-guide.md
-│           └── banking-controls-check/    # ba:banking-controls-check
-│               ├── SKILL.md
-│               └── references/banking-controls.md
+│           ├── banking-controls-check/    # ba:banking-controls-check
+│           │   ├── SKILL.md
+│           │   └── references/banking-controls.md
+│           ├── system-reverse-engineering/    # ba:system-reverse-engineering
+│           │   └── SKILL.md
+│           └── solution-design-standardizer/  # ba:solution-design-standardizer
+│               └── SKILL.md
 ```
 
 ---
